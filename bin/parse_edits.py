@@ -14,6 +14,9 @@ from Bio.Align import PairwiseAligner
 MIN_CLIP = 15
 MAX_CLIP_DIVERGENCE = 0.1  # max fraction of mismatched or gapped bases in a realigned clip
 
+DETAIL_COLUMNS = ["Homoeologue", "Position", "Type", "Length", "Change", "Count", "Frequency (%)"]
+ALLELE_COLUMNS = ["Homoeologue", "Sequence", "Count", "Frequency (%)"]
+
 
 def make_clip_aligner():
     """Aligns a whole clip within a reference stretch, using BWA-MEM's default scores.
@@ -237,7 +240,10 @@ def get_edit_status(bam_file, reference_fasta, cut_sites, window_size):
             })
         
     sam_in.close()
-    return pd.DataFrame(summary_results), pd.DataFrame(mutation_details), pd.DataFrame(allele_data)
+    # Explicit columns, so a sample with no mutations still writes a TSV with a header
+    return (pd.DataFrame(summary_results),
+            pd.DataFrame(mutation_details, columns=DETAIL_COLUMNS),
+            pd.DataFrame(allele_data, columns=ALLELE_COLUMNS))
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Parse BAM for CRISPR edits.")
@@ -256,8 +262,8 @@ if __name__ == "__main__":
     
     if not cut_sites:
         df_summary = pd.DataFrame(columns=["Homoeologue", "Total_Reads", "Unmodified_Reads", "Modified_Reads", "Efficiency", "Excluded_Reads"])
-        df_details = pd.DataFrame(columns=["Homoeologue", "Position", "Type", "Length", "Change", "Count", "Frequency (%)"])
-        df_alleles = pd.DataFrame(columns=["Homoeologue", "Sequence", "Count", "Frequency (%)"])
+        df_details = pd.DataFrame(columns=DETAIL_COLUMNS)
+        df_alleles = pd.DataFrame(columns=ALLELE_COLUMNS)
     else:
         df_summary, df_details, df_alleles = get_edit_status(args.bam, args.ref, cut_sites, args.window)
         
