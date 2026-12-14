@@ -27,6 +27,9 @@ def get_alignment_grid(ref_seq, alleles):
     for allele_seq in alleles:
         # Remove any existing gaps from the sequence for a fresh alignment
         clean_allele = allele_seq.replace('-', '')
+        if not clean_allele:  # whole window deleted; the aligner rejects empty sequences
+            allele_alignments.append((ref_seq, "-" * len(ref_seq)))
+            continue
         alignments = aligner.align(ref_seq, clean_allele)
         best_aln = alignments[0]
         
@@ -104,6 +107,9 @@ def get_alignment_grid(ref_seq, alleles):
     final_alleles = []
     for allele_seq in alleles:
         clean_allele = allele_seq.replace('-', '')
+        if not clean_allele:
+            final_alleles.append("-" * len(expanded_ref))
+            continue
         # Align to expanded_ref, but preserve expanded_ref gaps
         # We can just use the indices from previous alignment and map them to expanded_ref coordinates
         # But a simple re-alignment with high gap penalty for expanded_ref gaps is easier

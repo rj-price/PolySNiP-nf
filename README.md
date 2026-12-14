@@ -87,7 +87,7 @@ All results are organised in the `--outdir` directory:
 
 ### **Data Tables & Plots**
 - `quantification/`:
-    - `*_Alleles_frequency_table.tsv`: Summary of modified vs. unmodified reads per homoeologue.
+    - `*_Alleles_frequency_table.tsv`: Summary of modified vs. unmodified reads per homoeologue, plus reads excluded because they do not span the window.
     - `*_Mutation_Details_table.tsv`: Detailed list of every SNP/INDEL found within the window.
 - `reports/`:
     - `*_Editing_Frequencies.pdf`: Bar charts of editing efficiency.
@@ -104,4 +104,6 @@ All results are organised in the `--outdir` directory:
 ## Methodology Notes
 - **Cut Site**: Automatically calculated as 3bp upstream of the PAM (assumed 3' of the provided guide).
 - **SNP Detection**: Unlike standard CIGAR-based tools, this pipeline performs a base-by-base comparison against the reference to ensure even single-nucleotide mismatches are quantified.
+- **Large Deletions**: BWA-MEM does not report deletions longer than ~100 bp (e.g. a dropout between two sgRNAs) in the CIGAR; it soft-clips the read and aligns the far flank separately. Soft-clipped read ends of at least 15 bp are realigned to the same homoeologue and joined back on as a deletion, so these reads are quantified at every sgRNA they span. Deletions overlapping the window are reported with their full start and length.
+- **Excluded Reads**: The `Excluded_Reads` column of `*_Alleles_frequency_table.tsv` counts primary reads on each homoeologue whose alignment does not span the whole quantification window. These are left out of `Total_Reads` and the editing efficiency; a high count means reads are being lost (e.g. truncated reads, or insertions/rearrangements that cannot be aligned).
 - **High-Coverage Sensitivity**: `bcftools` parameters are tuned to prevent sub-sampling in high-depth (e.g., >5000x) amplicon data.
